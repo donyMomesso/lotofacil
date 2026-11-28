@@ -4,7 +4,7 @@
   "cerebro_version": "cerebro-python-v2.1.0",
   "audit_brain_version": "python-historical-brain-v1.0.0",
   "source_of_truth": "python",
-  "generated_at": "2026-11-28T12:34:37Z",
+  "generated_at": "2026-11-28T19:29:45Z",
   "ultimo_concurso": 3839,
   "ultimo_data": "26/11/2026",
   "total_concursos": 3839,
@@ -353,5 +353,5 @@
     }
   ],
   "aviso": "Material de laboratório estatístico. Sorteios são independentes; esperança teórica = 9 acertos. Não usar como recomendação de aposta. Carteira v2.1: seed por concurso + anti-overlap + perfis lab.",
-  "checkpoint_hash": "f0d0663295380180d89c57fa39081fb79b00fca4149db4c648612d2d5e673738"
+  "checkpoint_hash": "5b6aa69c19d07673e5cf27733ab9d2f881d7dd42a3debc33c4d6aaa3ac407c9f"
 }
