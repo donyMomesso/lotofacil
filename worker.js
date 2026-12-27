@@ -1,3 +1,5 @@
+import { createLabAudit, normalizeDraw, summarizeRecentAudits } from "./lab_integridade.mjs";
+
 const JSON_HEADERS = {
   "content-type": "application/json; charset=utf-8",
   "cache-control": "no-store"
@@ -1249,7 +1251,7 @@ function laboratorioCandidate(context, concurso, index, seed) {
     }
   }
 
-  return { estrategia, dezenas: sampleNumbersComInicio(randomFn) };
+  return { estrategia, dezenas: sampleNumbersComInicio(randomFn), fallback: true };
 }
 
 async function resultsBeforeContest(env, concurso) {
@@ -1295,9 +1297,9 @@ async function conferirLaboratorioExecucao(env, execucao) {
   }
 
   const history = await resultsBeforeContest(env, execucao.concurso);
-  const context = laboratorioContext(history);
-  const sorteadas = JSON.parse(resultado.dezenas);
-  const sorteadasSet = new Set(sorteadas);
+  const context = laboratorioContext(history.map(row => ({ ...row, dezenas: row.dezenas.map(Number) })));
+  const sorteadas = normalizeDraw(JSON.parse(resultado.dezenas));
+  const audit = createLabAudit({ concurso: execucao.concurso, seed: execucao.seed, quantidade: execucao.quantidade, history, sorteadas });
   const resumo = emptyLabSummary(execucao.concurso, execucao.quantidade);
   const porEstrategia = new Map(LAB_ESTRATEGIAS.map((item) => [item.key, {
     key: item.key,
@@ -1316,7 +1318,7 @@ async function conferirLaboratorioExecucao(env, execucao) {
 
   for (let index = 0; index < execucao.quantidade; index += 1) {
     const candidate = laboratorioCandidate(context, execucao.concurso, index, execucao.seed);
-    const acertadas = candidate.dezenas.filter((dezena) => sorteadasSet.has(dezena));
+    const acertadas = audit.record(candidate.dezenas, candidate.estrategia.key, candidate.fallback);
     const acertos = acertadas.length;
     const stat = porEstrategia.get(candidate.estrategia.key);
 
@@ -1343,6 +1345,7 @@ async function conferirLaboratorioExecucao(env, execucao) {
     }
   }
 
+  resumo.auditoria = await audit.finish();
   resumo.melhor_acerto = melhor.acertos;
   resumo.media_acertos = Number((Array.from(porEstrategia.values()).reduce((acc, item) => acc + item.soma_acertos, 0) / execucao.quantidade).toFixed(4));
 
@@ -2681,7 +2684,8 @@ async function handleApi(request, env, url) {
     return json({
       ok: true,
       laboratorio: await latestLaboratorio(env),
-      laboratorio_ultimo_conferido: await latestLaboratorioConferido(env)
+      laboratorio_ultimo_conferido: await latestLaboratorioConferido(env),
+      auditoria_ultimos_5: summarizeRecentAudits(await laboratoriosConferidosRecentes(env, 5))
     });
   }
 
