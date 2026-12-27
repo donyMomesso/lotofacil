@@ -6,6 +6,15 @@ on:
       - "learning_audit_core.mjs"
       - "learning_governance.mjs"
       - "worker_learning.js"
+      - "worker.js"
+      - "worker_python_bridge.js"
+      - "painel_cockpit.html"
+      - "lab_integridade.mjs"
+      - "lab_integridade.test.mjs"
+      - "motor_python_v4/audit_core.py"
+      - "motor_python_v4/test_audit_core.py"
+      - "motor_python_v4/checkpoint.py"
+      - "motor_python_v4/api.py"
       - "aprendizado.html"
       - "index.html"
       - "wrangler.jsonc"
@@ -32,6 +41,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - name: Validar núcleo histórico
         run: node --check learning_audit_core.mjs
       - name: Validar governança
@@ -46,3 +59,12 @@ jobs:
         run: node tests/test_learning_server.mjs
       - name: Testar acesso inicial
         run: node tests/test_learning_index.js
+      - name: Validar auditoria de integridade
+        run: |
+          node --input-type=module --check < worker.js
+          node --test lab_integridade.test.mjs
+      - name: Validar cérebro Python
+        working-directory: motor_python_v4
+        run: |
+          python -m py_compile audit_core.py checkpoint.py api.py
+          python -m unittest -v test_audit_core.py
